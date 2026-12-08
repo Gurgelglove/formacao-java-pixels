@@ -18,6 +18,7 @@ public class Main {
         System.out.println("Senha errada: " + ana.autenticar("ana@email.com", "000000"));
         ana.setEmail("ana.email.com");         // validação herdada de Usuario
 
+
         // 2. Administrador também É UM Usuario, com cargo e ações só dele.
         Administrador carlos = new Administrador(100, "Carlos", "carlos@loja.com", "Gerente de catálogo");
         carlos.definirSenha("admin2026");
