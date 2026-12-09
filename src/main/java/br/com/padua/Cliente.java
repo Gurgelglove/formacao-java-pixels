@@ -48,6 +48,11 @@ public class Cliente extends Usuario {
         this.endereco = endereco;
     }
 
+    @Override
+    public String getPerfil() {
+        return "CLIENTE";
+    }
+
     /*
      * SOBRESCRITA: mesmo nome, mesmos parâmetros do método da mãe.
      * super.exibirDados() reaproveita a linha que Usuario já sabe imprimir;

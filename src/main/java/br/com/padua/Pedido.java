@@ -117,4 +117,5 @@ public class Pedido {
                 + " | Desconto: " + percentualDesconto + "%"
                 + " | Total: R$ " + String.format("%.2f", calcularTotal()));
     }
+
 }

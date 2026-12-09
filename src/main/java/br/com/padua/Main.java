@@ -1,5 +1,8 @@
 package br.com.padua;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /*
  * AULA 08 - Herança e reutilização.
  * Usuario -> Cliente / Administrador e Produto -> ProdutoDigital.
@@ -12,6 +15,7 @@ public class Main {
         // 1. Cliente É UM Usuario: o construtor é o mesmo da aula 07,
         //    e os métodos de Usuario vieram de graça (herança).
         Cliente ana = new Cliente(1, "Ana", "ana@email.com", "85999999999", "Rua A, 10", "12345678900");
+        Cliente bia = new Cliente(1, "Ana", "ana@email.com", "85999999999", "Rua A, 10", "12345678900");
         ana.definirSenha("123");               // regra herdada: mínimo de 6
         ana.definirSenha("ana12345");
         System.out.println("Login da Ana: " + ana.autenticar("ana@email.com", "ana12345"));
@@ -57,6 +61,26 @@ public class Main {
         System.out.println("Estoque do mouse: " + mouse.getEstoque());
         System.out.println("Estoque do curso: " + cursoJava.getEstoque() + " (digital não usa estoque)");
 
+        Usuario u = carlos;
+        u.exibirDados();
+
+        List<Usuario> usuarios = new ArrayList<>();
+        usuarios.add(ana);
+        usuarios.add(carlos);
+        usuarios.add(bia);
+        for (Usuario usuario : usuarios) {
+            usuario.exibirDados();
+            usuario.getPerfil();
+
+        }
+for(Usuario usuario : usuarios){
+    if (usuario instanceof Administrador admin){
+        admin.reporEstoque(livroJava,1);
+    }else if (usuario instanceof Cliente cliente){
+        System.out.println(cliente.getNome()
+          + " Mora em " + cliente.getEndereco());
+    }
+}
         // Não compila (descomente em aula para mostrar o erro):
         // ana.reajustarPreco(mouse, 1.0);   // error: cannot find symbol (Cliente não é Administrador)
         // carlos.getCpf();                  // error: cannot find symbol (Administrador não tem CPF)
