@@ -1,5 +1,8 @@
 package br.com.padua;
 
+import br.com.padua.exception.DadoInvalidoException;
+import br.com.padua.exception.EstoqueInsuficienteException;
+import br.com.padua.exception.PedidoInvalidoException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -69,22 +72,20 @@ public class Carrinho {
      */
     public void adicionar(Produto produto, Integer quantidade) {
         if (produto == null || quantidade == null || quantidade <= 0) {
-            System.out.println("Produto ou quantidade inválidos.");
-            return;
+            throw new DadoInvalidoException("Produto ou quantidade inválidos.");
         }
         ItemCarrinho existente = buscarItem(produto);
         if (existente != null) {
-            if (!produto.temEstoque(existente.getQuantidade() + quantidade)) {
-                System.out.println("Estoque insuficiente de " + produto.getNome() + ".");
-                return;
+            Integer totalDesejado = existente.getQuantidade() + quantidade;
+            if (!produto.temEstoque(totalDesejado)) {
+                throw new EstoqueInsuficienteException(produto.getNome(), totalDesejado, produto.getEstoque());
             }
             existente.aumentarQuantidade(quantidade);
             System.out.println("+" + quantidade + " " + produto.getNome() + " (agora " + existente.getQuantidade() + ")");
             return;
         }
         if (!produto.temEstoque(quantidade)) {
-            System.out.println("Estoque insuficiente de " + produto.getNome() + ".");
-            return;
+            throw new EstoqueInsuficienteException(produto.getNome(), quantidade, produto.getEstoque());
         }
         itens.add(new ItemCarrinho(produto, quantidade));
         System.out.println(quantidade + "x " + produto.getNome() + " entrou no carrinho de " + cliente.getNome() + ".");
@@ -93,8 +94,7 @@ public class Carrinho {
     public void remover(Produto produto) {
         ItemCarrinho item = buscarItem(produto);
         if (item == null) {
-            System.out.println("Produto não está no carrinho.");
-            return;
+            throw new DadoInvalidoException("Produto não está no carrinho.");
         }
         itens.remove(item);   // fora de qualquer for-each
         System.out.println(produto.getNome() + " saiu do carrinho.");
@@ -104,20 +104,17 @@ public class Carrinho {
     public void alterarQuantidade(Produto produto, Integer novaQuantidade) {
         ItemCarrinho item = buscarItem(produto);
         if (item == null) {
-            System.out.println("Produto não está no carrinho.");
-            return;
+            throw new DadoInvalidoException("Produto não está no carrinho.");
         }
         if (novaQuantidade == null || novaQuantidade < 0) {
-            System.out.println("Quantidade inválida.");
-            return;
+            throw new DadoInvalidoException("Quantidade inválida: " + novaQuantidade);
         }
         if (novaQuantidade == 0) {
             remover(produto);
             return;
         }
         if (!produto.temEstoque(novaQuantidade)) {
-            System.out.println("Estoque insuficiente de " + produto.getNome() + ".");
-            return;
+            throw new EstoqueInsuficienteException(produto.getNome(), novaQuantidade, produto.getEstoque());
         }
         item.definirQuantidade(novaQuantidade);
         System.out.println(produto.getNome() + " agora com " + novaQuantidade + " unidade(s).");
@@ -126,8 +123,7 @@ public class Carrinho {
     // Desconto do CARRINHO: não mexe no Produto.
     public void aplicarDesconto(Double percentual) {
         if (percentual == null || percentual < 0 || percentual > 100) {
-            System.out.println("Desconto inválido.");
-            return;
+            throw new DadoInvalidoException("Desconto inválido: " + percentual + "%");
         }
         this.percentualDesconto = percentual;
         System.out.println("Desconto de " + percentual + "% aplicado ao carrinho.");
@@ -183,13 +179,12 @@ public class Carrinho {
      */
     public Pedido finalizarCompra() {
         if (itens.isEmpty()) {
-            System.out.println("Carrinho vazio: nada para finalizar.");
-            return null;
+            throw new PedidoInvalidoException("Carrinho vazio: nada para finalizar.");
         }
         for (ItemCarrinho item : itens) {
             if (!item.getProduto().temEstoque(item.getQuantidade())) {
-                System.out.println("Estoque insuficiente de " + item.getProduto().getNome() + ". Compra não finalizada.");
-                return null;
+                throw new EstoqueInsuficienteException(
+                        item.getProduto().getNome(), item.getQuantidade(), item.getProduto().getEstoque());
             }
         }
         Pedido pedido = new Pedido(cliente);

@@ -1,5 +1,7 @@
 package br.com.padua;
 
+import br.com.padua.exception.DadoInvalidoException;
+
 /*
  * AULA 08 - HERANÇA: a classe MÃE (superclasse)
  *
@@ -55,16 +57,14 @@ public abstract class Usuario {
     // Corrigido AQUI, vale para TODOS os usuários (Cliente e Administrador).
     public void setEmail(String email) {
         if (email == null || !email.contains("@") || email.contains(" ")) {
-            System.out.println("E-mail inválido: " + email);
-            return;
+            throw new DadoInvalidoException("E-mail inválido: " + email);
         }
         this.email = email;
     }
 
     public void definirSenha(String senha) {
         if (senha == null || senha.length() < 6) {
-            System.out.println("Senha recusada para " + nome + ": mínimo de 6 caracteres.");
-            return;
+            throw new DadoInvalidoException("Senha recusada para " + nome + ": mínimo de 6 caracteres.");
         }
         this.senha = senha;
         System.out.println("Senha de " + nome + " definida.");

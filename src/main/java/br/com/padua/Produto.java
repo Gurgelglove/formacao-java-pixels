@@ -1,5 +1,8 @@
 package br.com.padua;
 
+import br.com.padua.exception.DadoInvalidoException;
+import br.com.padua.exception.EstoqueInsuficienteException;
+
 /*
  * PRODUTO (versão da aula 08)
  *
@@ -70,8 +73,7 @@ public class Produto {
 
     public void setPreco(Double preco) {
         if (preco == null || preco < 0) {
-            System.out.println("Preço inválido para " + this.nome + ". Valor recusado: " + preco);
-            return;
+            throw new DadoInvalidoException("Preço inválido para " + this.nome + ": " + preco);
         }
         this.preco = preco;
     }
@@ -89,17 +91,18 @@ public class Produto {
     }
 
     public void baixarEstoque(Integer quantidade) {
+        if (quantidade == null || quantidade <= 0) {
+            throw new DadoInvalidoException("Quantidade para baixa de estoque inválida: " + quantidade);
+        }
         if (!temEstoque(quantidade)) {
-            System.out.println("Saldo insuficiente de " + this.nome + ".");
-            return;
+            throw new EstoqueInsuficienteException(this.nome, quantidade, this.estoque == null ? 0 : this.estoque);
         }
         this.estoque -= quantidade;
     }
 
     public void reporEstoque(Integer quantidade) {
         if (quantidade == null || quantidade <= 0) {
-            System.out.println("Quantidade de reposição inválida.");
-            return;
+            throw new DadoInvalidoException("Quantidade de reposição inválida: " + quantidade);
         }
         this.estoque += quantidade;
     }
@@ -116,8 +119,7 @@ public class Produto {
     // Mesma regra da aula 05. Agora altera o preço DE CATÁLOGO do produto.
     public void aplicarDesconto(Double percentual) {
         if (percentual == null || percentual < 0 || percentual > 100 || this.preco == null) {
-            System.out.println("Desconto não aplicado em " + this.nome + ".");
-            return;
+            throw new DadoInvalidoException("Desconto inválido para " + this.nome + ": " + percentual + "%");
         }
         this.preco = this.preco * (1 - percentual / 100.0);
         System.out.println("Desconto de " + percentual + "% em " + this.nome + ". Preço atual: " + this.preco);

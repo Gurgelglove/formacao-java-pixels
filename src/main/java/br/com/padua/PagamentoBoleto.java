@@ -17,8 +17,7 @@ public class PagamentoBoleto implements Pagamento {
     }
 
     @Override
-    public Boolean processar(Double valorFinal) {
+    public void processar(Double valorFinal) {
         System.out.println("Boleto de R$ " + String.format("%.2f", valorFinal) + " gerado. Vence em 3 dias.");
-        return true;
     }
 }

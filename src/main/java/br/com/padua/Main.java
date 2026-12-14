@@ -1,132 +1,102 @@
 package br.com.padua;
 
-import java.util.ArrayList;
-import java.util.List;
+import br.com.padua.exception.DadoInvalidoException;
+import br.com.padua.exception.EstoqueInsuficienteException;
+import br.com.padua.exception.PagamentoRecusadoException;
+import br.com.padua.exception.PedidoInvalidoException;
+import br.com.padua.exception.RegraDeNegocioException;
 
 /*
- * AULA 09 - Polimorfismo, abstração e interfaces.
- * Roteiro do live coding, na mesma ordem em que aparece no Main.
- * (Continua o código da aula 08: Usuario, Cliente, Administrador,
- * Produto, ProdutoDigital.)
+ * EXCEÇÕES E TRATAMENTO NO E-COMMERCE
+ *
+ * Antes: erros de regra de negócio só imprimiam System.out.println e
+ * devolviam void/null/false. Quem chamava o método nem sabia que falhou.
+ *
+ * Agora: cada regra violada lança uma exceção customizada (throw), e
+ * quem chama decide como reagir com try / catch / finally.
  */
 public class Main {
     public static void main(String[] args) {
 
-        // Dados de partida (iguais aos da aula 08).
         Cliente ana = new Cliente(1, "Ana", "ana@email.com", "85999999999", "Rua A, 10", "12345678900");
-        Cliente bia = new Cliente(2, "Bia", "bia@email.com", "85988887777", "Av. Beira Mar, 1000", "98765432100");
-        Administrador carlos = new Administrador(100, "Carlos", "carlos@loja.com", "Gerente de catálogo");
-
         Categoria informatica = new Categoria(1, "Informática");
-        Categoria livros = new Categoria(2, "Livros");
         Categoria cursos = new Categoria(3, "Cursos online");
 
-        Produto mouse = new Produto(1, "Mouse sem fio", 80.0, 10, informatica);
-        Produto livroJava = new Produto(3, "Livro Java para Iniciantes", 120.0, 3, livros);
+        Produto mouse = new Produto(1, "Mouse sem fio", 80.0, 5, informatica);
+        ProdutoFisico notebook = new ProdutoFisico(5, "Notebook", 3500.0, 2, informatica, 2.5);
         ProdutoDigital cursoJava = new ProdutoDigital(4, "Curso Java Online", 199.9, cursos, "https://loja.com/download/curso-java");
 
-        // 1. POLIMORFISMO: uma variável do tipo da MÃE guarda um objeto da FILHA
-        //    (upcasting) e a chamada executa a versão do objeto de verdade.
-        System.out.println("== 1. Polimorfismo com Usuario ==");
-        Usuario u = carlos;                  // Administrador É UM Usuario
-        u.exibirDados();                     // roda a versão do Administrador
-
-        List<Usuario> usuarios = new ArrayList<>();
-        usuarios.add(ana);
-        usuarios.add(carlos);
-        usuarios.add(bia);
-        for (Usuario usuario : usuarios) {   // mesmo código, comportamentos diferentes
-            usuario.exibirDados();
+        // 1. DADO INVÁLIDO: try / catch em validações de entrada.
+        System.out.println("== 1. DadoInvalidoException ==");
+        try {
+            mouse.setPreco(-50.0);
+        } catch (DadoInvalidoException e) {
+            System.out.println("Erro capturado: " + e.getMessage());
         }
 
-        // 2. instanceof: descobrir o tipo de verdade (e usar o que só a filha tem).
-        System.out.println("== 2. instanceof ==");
-        for (Usuario usuario : usuarios) {
-            if (usuario instanceof Administrador admin) {
-                admin.reporEstoque(livroJava, 1);          // método SÓ do Administrador
-            } else if (usuario instanceof Cliente cliente) {
-                System.out.println(cliente.getNome() + " mora em " + cliente.getEndereco());
-            }
+        try {
+            ana.definirSenha("123");
+        } catch (DadoInvalidoException e) {
+            System.out.println("Erro capturado: " + e.getMessage());
         }
+        System.out.println("Preço do mouse segue protegido: R$ " + String.format("%.2f", mouse.getPreco()));
 
-        // 3. CLASSE ABSTRATA: Usuario não pode ser criado direto,
-        //    mas obriga as filhas a implementarem getPerfil().
-        System.out.println("== 3. Classe abstrata ==");
-        for (Usuario usuario : usuarios) {
-            System.out.println(usuario.getNome() + " -> perfil " + usuario.getPerfil());
-        }
-        // Não compila (descomente em aula para mostrar o erro):
-        // Usuario generico = new Usuario(9, "Fulano", "f@email.com");   // error: Usuario is abstract
-
-        // 4. POLIMORFISMO NAS REGRAS DE NEGÓCIO: frete sem perguntar o tipo do produto.
-        System.out.println("== 4. Frete polimórfico ==");
-        ProdutoFisico notebook = new ProdutoFisico(5, "Notebook", 3500.0, 4, informatica, 2.5);
-        List<Produto> catalogo = new ArrayList<>();
-        catalogo.add(mouse);
-        catalogo.add(notebook);
-        catalogo.add(cursoJava);
-        for (Produto produto : catalogo) {
-            System.out.println(produto.getNome() + " -> frete R$ " + String.format("%.2f", produto.calcularFrete()));
-        }
-
-        // 5. Item ABSTRATO: ItemCarrinho e ItemPedido calculam o subtotal cada um do seu jeito.
-        System.out.println("== 5. Item abstrato ==");
+        // 2. ESTOQUE INSUFICIENTE: exceção carregando dados extras do erro.
+        System.out.println("== 2. EstoqueInsuficienteException ==");
         Carrinho carrinho = new Carrinho(ana);
+        try {
+            carrinho.adicionar(notebook, 10);
+        } catch (EstoqueInsuficienteException e) {
+            System.out.println("Erro capturado: " + e.getMessage());
+            System.out.println("Sugestão: adicione no máximo " + e.getDisponivel()
+                    + " unidade(s) de " + e.getNomeProduto() + ".");
+        }
+
+        // 3. PEDIDO INVÁLIDO: carrinho vazio não pode virar pedido.
+        System.out.println("== 3. PedidoInvalidoException ==");
+        try {
+            carrinho.finalizarCompra();
+        } catch (PedidoInvalidoException e) {
+            System.out.println("Erro capturado: " + e.getMessage());
+        }
+
+        // 4. PAGAMENTO RECUSADO + finally: o código sempre passa pelo finally.
+        System.out.println("== 4. PagamentoRecusadoException e finally ==");
         carrinho.adicionar(mouse, 2);
-        carrinho.adicionar(notebook, 1);
         carrinho.adicionar(cursoJava, 1);
-        for (Item item : carrinho.getItens()) {   // lista de Item: tanto faz a filha
-            System.out.println(item.getDescricao() + " = R$ " + String.format("%.2f", item.getSubtotal()));
-        }
-        System.out.println("Frete do carrinho: R$ " + String.format("%.2f", carrinho.calcularFrete()));
-        System.out.println("Total com frete: R$ " + String.format("%.2f", carrinho.calcularTotalComFrete()));
-
-        // 6. INTERFACE: um contrato, várias formas de pagar.
-        System.out.println("== 6. Interface Pagamento ==");
         Pedido pedido = carrinho.finalizarCompra();
-        List<Pagamento> formas = new ArrayList<>();
-        formas.add(new PagamentoPix("ana@email.com"));
-        formas.add(new PagamentoCartao("4321", 5));
-        formas.add(new PagamentoBoleto());
-        for (Pagamento forma : formas) {
-            System.out.println(forma.getNome() + ": R$ "
-                    + String.format("%.2f", forma.calcularValorFinal(pedido.calcularTotalComFrete())));
+
+        try {
+            pedido.pagar(new PagamentoCartao("4321", 9));
+        } catch (PagamentoRecusadoException e) {
+            System.out.println("Pagamento recusado: " + e.getMessage());
+        } finally {
+            System.out.println("Status após tentativa com cartão: " + pedido.getStatus());
         }
 
-        pedido.pagar(new PagamentoCartao("4321", 9));    // recusado: o pedido continua FECHADO
-        pedido.pagar(new PagamentoPix("ana@email.com")); // aprovado
-        pedido.pagar(new PagamentoBoleto());             // já está pago
-        System.out.println("Status do pedido: " + pedido.getStatus());
+        try {
+            pedido.pagar(new PagamentoValePresente(300.0));
+        } catch (PagamentoRecusadoException e) {
+            System.out.println("Pagamento recusado: " + e.getMessage());
+        } finally {
+            System.out.println("Status após tentativa com vale: " + pedido.getStatus());
+        }
 
-        // 7. EXERCÍCIO 1 (slide 24): Vale-presente sem mexer no Pedido.
-        System.out.println("== Exercício 1: Vale-presente ==");
-        Carrinho carrinhoVale = new Carrinho(ana);
-        carrinhoVale.adicionar(mouse, 2);
-        carrinhoVale.adicionar(cursoJava, 1);
-        Pedido pedidoVale = carrinhoVale.finalizarCompra();
-        PagamentoValePresente vale = new PagamentoValePresente(300.0);
-        pedidoVale.pagar(vale);                              // total 359,90: saldo insuficiente
-        PagamentoValePresente valeGrande = new PagamentoValePresente(500.0);
-        pedidoVale.pagar(valeGrande);                        // aprovado
+        // Agora com saldo suficiente: aprovado, sem exceção.
+        pedido.pagar(new PagamentoValePresente(500.0));
+        System.out.println("Status final do pedido: " + pedido.getStatus());
 
-        // 8. EXERCÍCIO 2 (slide 24): Painel de usuários com instanceof.
-        System.out.println("== Exercício 2: Painel de usuários ==");
-        PainelUsuarios.imprimirResumoInstanceof(usuarios);
-        PainelUsuarios.listarCargos(usuarios);
-
-        // 9. DESAFIO (slide 25): Cupom de desconto via interface.
-        System.out.println("== Desafio: Cupom de desconto ==");
-        Carrinho carrinhoCupom = new Carrinho(bia);
-        carrinhoCupom.adicionar(notebook, 1);
-        carrinhoCupom.adicionar(mouse, 1);
-        List<Cupom> cupons = new ArrayList<>();
-        cupons.add(new CupomPercentual("PIXELS10", 10.0));
-        cupons.add(new CupomValorFixo("BEMVINDO50", 50.0));
-        cupons.add(new CupomValorFixo("GIGANTE", 99999.0));
-        System.out.println("Subtotal: R$ " + String.format("%.2f", carrinhoCupom.calcularSubtotal()));
-        for (Cupom cupom : cupons) {
-            System.out.println(cupom.getCodigo() + " -> total R$ "
-                    + String.format("%.2f", carrinhoCupom.calcularTotalComCupom(cupom)));
+        // 5. MÚLTIPLOS CATCH E POLIMORFISMO DE EXCEÇÕES:
+        //    Sempre do tipo mais ESPECÍFICO para o mais GENÉRICO.
+        System.out.println("== 5. Múltiplos catch e polimorfismo ==");
+        try {
+            pedido.pagar(new PagamentoPix("ana@email.com"));   // já está pago!
+        } catch (PagamentoRecusadoException e) {
+            System.out.println("Falha no meio de pagamento: " + e.getMessage());
+        } catch (PedidoInvalidoException e) {
+            System.out.println("Regra do pedido violada: " + e.getMessage());
+        } catch (RegraDeNegocioException e) {
+            System.out.println("Outra regra de negócio: " + e.getMessage());
         }
     }
 }

@@ -1,5 +1,7 @@
 package br.com.padua;
 
+import br.com.padua.exception.PagamentoRecusadoException;
+
 /*
  * PIX: 5% de desconto. Aprovação na hora.
  * "implements Pagamento" = assinou o contrato: é OBRIGADO a escrever
@@ -24,8 +26,10 @@ public class PagamentoPix implements Pagamento {
     }
 
     @Override
-    public Boolean processar(Double valorFinal) {
+    public void processar(Double valorFinal) {
+        if (chave == null || chave.isBlank()) {
+            throw new PagamentoRecusadoException("Pix recusado: chave Pix inválida.");
+        }
         System.out.println("Pix de R$ " + String.format("%.2f", valorFinal) + " aprovado (chave " + chave + ").");
-        return true;
     }
 }

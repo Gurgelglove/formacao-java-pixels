@@ -1,5 +1,6 @@
 package br.com.padua;
 
+import br.com.padua.exception.PedidoInvalidoException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -74,14 +75,14 @@ public class Pedido {
     // O ItemPedido é criado aqui dentro: composição.
     public void adicionarItem(Produto produto, Integer quantidade) {
         if (fechado) {
-            throw new IllegalStateException("Pedido fechado não pode receber itens.");
+            throw new PedidoInvalidoException("Pedido fechado não pode receber itens.");
         }
         itens.add(new ItemPedido(produto, quantidade));
     }
 
     public void aplicarDesconto(Double percentual) {
         if (fechado) {
-            throw new IllegalStateException("Pedido fechado não pode receber desconto.");
+            throw new PedidoInvalidoException("Pedido fechado não pode receber desconto.");
         }
         this.percentualDesconto = percentual;
     }
@@ -112,36 +113,31 @@ public class Pedido {
     }
 
     /*
-     * PAGAR (aula 09): o Pedido só conhece o CONTRATO Pagamento.
-     * Pode chegar Pix, cartão, boleto ou uma forma que ainda nem existe:
-     * este método não muda. Quem decide COMO cobrar é o objeto recebido.
+     * PAGAR: o Pedido só conhece o CONTRATO Pagamento.
+     * Se a forma de pagamento recusar, lança PagamentoRecusadoException:
+     * a linha "this.pago = true" nem chega a rodar e o pedido continua FECHADO.
      */
     public void pagar(Pagamento pagamento) {
         if (!fechado) {
-            System.out.println("Feche o pedido antes de pagar.");
-            return;
+            throw new PedidoInvalidoException("Feche o pedido antes de pagar.");
         }
         if (pago) {
-            System.out.println("Pedido já está pago.");
-            return;
+            throw new PedidoInvalidoException("Pedido já está pago.");
         }
         Double valorFinal = pagamento.calcularValorFinal(calcularTotalComFrete());
         System.out.println("Pagando com " + pagamento.getNome() + ": R$ " + String.format("%.2f", valorFinal));
-        if (pagamento.processar(valorFinal)) {
-            this.pago = true;
-            System.out.println("Pedido de " + cliente.getNome() + " PAGO.");
-        } else {
-            System.out.println("Pagamento não aprovado. O pedido continua " + getStatus() + ".");
-        }
+        pagamento.processar(valorFinal);
+        this.pago = true;
+        System.out.println("Pedido de " + cliente.getNome() + " PAGO.");
     }
 
     // Fechar: baixa o estoque de cada produto e trava o pedido.
     public void fechar() {
         if (fechado) {
-            throw new IllegalStateException("Pedido já está fechado.");
+            throw new PedidoInvalidoException("Pedido já está fechado.");
         }
         if (itens.isEmpty()) {
-            throw new IllegalStateException("Pedido sem itens não pode ser fechado.");
+            throw new PedidoInvalidoException("Pedido sem itens não pode ser fechado.");
         }
         for (ItemPedido item : itens) {
             // O Pedido PEDE ao Produto. A regra de estoque mora no Produto.
