@@ -1,5 +1,7 @@
 package br.com.padua;
 
+import br.com.padua.exception.PagamentoRecusadoException;
+
 /*
  * EXERCÍCIO 1 (slide 24): mais uma forma de pagamento.
  * O Pedido NÃO muda: ele só conhece o contrato Pagamento.
@@ -27,14 +29,13 @@ public class PagamentoValePresente implements Pagamento {
     }
 
     @Override
-    public Boolean processar(Double valorFinal) {
+    public void processar(Double valorFinal) {
         if (saldo < valorFinal) {
-            System.out.println("Vale-presente recusado: saldo R$ " + String.format("%.2f", saldo)
-                    + " insuficiente (faltam R$ " + String.format("%.2f", valorFinal - saldo) + ").");
-            return false;
+            throw new PagamentoRecusadoException("Vale-presente recusado: saldo R$ "
+                    + String.format("%.2f", saldo) + " insuficiente (faltam R$ "
+                    + String.format("%.2f", valorFinal - saldo) + ").");
         }
         saldo -= valorFinal;
         System.out.println("Vale-presente aprovado. Saldo restante: R$ " + String.format("%.2f", saldo));
-        return true;
     }
 }
