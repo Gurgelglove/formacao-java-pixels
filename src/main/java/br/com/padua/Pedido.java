@@ -1,5 +1,6 @@
 package br.com.padua;
 
+import br.com.padua.exception.PedidoInvalidoException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,12 +32,14 @@ public class Pedido {
     private List<ItemPedido> itens;           // composição
     private Double percentualDesconto;
     private Boolean fechado;
+    private Boolean pago;
 
     public Pedido(Cliente cliente) {
         this.cliente = cliente;
         this.itens = new ArrayList<>();
         this.percentualDesconto = 0.0;
         this.fechado = false;
+        this.pago = false;
     }
 
     public Cliente getCliente() {
@@ -47,7 +50,14 @@ public class Pedido {
         return fechado;
     }
 
+    public Boolean isPago() {
+        return pago;
+    }
+
     public String getStatus() {
+        if (pago) {
+            return "PAGO";
+        }
         if (fechado) {
             return "FECHADO";
         }
@@ -65,14 +75,14 @@ public class Pedido {
     // O ItemPedido é criado aqui dentro: composição.
     public void adicionarItem(Produto produto, Integer quantidade) {
         if (fechado) {
-            throw new IllegalStateException("Pedido fechado não pode receber itens.");
+            throw new PedidoInvalidoException("Pedido fechado não pode receber itens.");
         }
         itens.add(new ItemPedido(produto, quantidade));
     }
 
     public void aplicarDesconto(Double percentual) {
         if (fechado) {
-            throw new IllegalStateException("Pedido fechado não pode receber desconto.");
+            throw new PedidoInvalidoException("Pedido fechado não pode receber desconto.");
         }
         this.percentualDesconto = percentual;
     }
@@ -89,13 +99,45 @@ public class Pedido {
         return calcularSubtotal() * (1 - percentualDesconto / 100.0);
     }
 
+    // Frete do pedido: soma o frete de cada produto (polimorfismo, aula 09).
+    public Double calcularFrete() {
+        Double frete = 0.0;
+        for (ItemPedido item : itens) {
+            frete += item.getProduto().calcularFrete() * item.getQuantidade();
+        }
+        return frete;
+    }
+
+    public Double calcularTotalComFrete() {
+        return calcularTotal() + calcularFrete();
+    }
+
+    /*
+     * PAGAR: o Pedido só conhece o CONTRATO Pagamento.
+     * Se a forma de pagamento recusar, lança PagamentoRecusadoException:
+     * a linha "this.pago = true" nem chega a rodar e o pedido continua FECHADO.
+     */
+    public void pagar(Pagamento pagamento) {
+        if (!fechado) {
+            throw new PedidoInvalidoException("Feche o pedido antes de pagar.");
+        }
+        if (pago) {
+            throw new PedidoInvalidoException("Pedido já está pago.");
+        }
+        Double valorFinal = pagamento.calcularValorFinal(calcularTotalComFrete());
+        System.out.println("Pagando com " + pagamento.getNome() + ": R$ " + String.format("%.2f", valorFinal));
+        pagamento.processar(valorFinal);
+        this.pago = true;
+        System.out.println("Pedido de " + cliente.getNome() + " PAGO.");
+    }
+
     // Fechar: baixa o estoque de cada produto e trava o pedido.
     public void fechar() {
         if (fechado) {
-            throw new IllegalStateException("Pedido já está fechado.");
+            throw new PedidoInvalidoException("Pedido já está fechado.");
         }
         if (itens.isEmpty()) {
-            throw new IllegalStateException("Pedido sem itens não pode ser fechado.");
+            throw new PedidoInvalidoException("Pedido sem itens não pode ser fechado.");
         }
         for (ItemPedido item : itens) {
             // O Pedido PEDE ao Produto. A regra de estoque mora no Produto.

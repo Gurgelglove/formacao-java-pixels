@@ -1,5 +1,7 @@
 package br.com.padua;
 
+import br.com.padua.exception.DadoInvalidoException;
+
 /*
  * AULA 08 - HERANÇA: a classe MÃE (superclasse)
  *
@@ -14,12 +16,16 @@ package br.com.padua;
  * Teste do "é-um": um Cliente É UM Usuario; um Administrador É UM Usuario.
  * Se a frase soa estranha, não é herança (Pedido é um Carrinho? Não!).
  *
+ * AULA 09: Usuario virou ABSTRATA (abstract class). Na loja, todo
+ * usuário é um cliente ou um administrador: new Usuario(...) não faz
+ * sentido e agora nem compila. Mas "Usuario u = new Cliente(...)" pode
+ * (polimorfismo).
+ *
  * Os atributos continuam private (aula 06). As filhas HERDAM os métodos
  * public (getNome, setEmail, autenticar...), mas não enxergam os
  * atributos private da mãe: dentro de Administrador, usamos getNome().
  */
 public abstract class Usuario {
-    public abstract  String getPerfil();
 
     private Integer id;
     private String nome;
@@ -51,16 +57,14 @@ public abstract class Usuario {
     // Corrigido AQUI, vale para TODOS os usuários (Cliente e Administrador).
     public void setEmail(String email) {
         if (email == null || !email.contains("@") || email.contains(" ")) {
-            System.out.println("E-mail inválido: " + email);
-            return;
+            throw new DadoInvalidoException("E-mail inválido: " + email);
         }
         this.email = email;
     }
 
     public void definirSenha(String senha) {
         if (senha == null || senha.length() < 6) {
-            System.out.println("Senha recusada para " + nome + ": mínimo de 6 caracteres.");
-            return;
+            throw new DadoInvalidoException("Senha recusada para " + nome + ": mínimo de 6 caracteres.");
         }
         this.senha = senha;
         System.out.println("Senha de " + nome + " definida.");
@@ -71,9 +75,16 @@ public abstract class Usuario {
         return this.senha != null && this.email.equals(email) && this.senha.equals(senha);
     }
 
+    /*
+     * MÉTODO ABSTRATO (aula 09): sem corpo, só a assinatura.
+     * Usuario não sabe qual é o perfil, mas OBRIGA toda filha a dizer.
+     * Cliente devolve "CLIENTE", Administrador devolve "ADMINISTRADOR".
+     * (No Spring, esse texto vira o perfil de acesso: aulas 20+.)
+     */
+    public abstract String getPerfil();
+
     // As filhas vão SOBRESCREVER este método para mostrar os próprios dados.
     public void exibirDados() {
         System.out.println("Usuário #" + id + ": " + nome + " <" + email + ">");
     }
 }
-

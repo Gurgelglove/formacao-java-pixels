@@ -1,88 +1,102 @@
 package br.com.padua;
 
-import java.util.ArrayList;
-import java.util.List;
+import br.com.padua.exception.DadoInvalidoException;
+import br.com.padua.exception.EstoqueInsuficienteException;
+import br.com.padua.exception.PagamentoRecusadoException;
+import br.com.padua.exception.PedidoInvalidoException;
+import br.com.padua.exception.RegraDeNegocioException;
 
 /*
- * AULA 08 - Herança e reutilização.
- * Usuario -> Cliente / Administrador e Produto -> ProdutoDigital.
- * Roteiro do live coding, na mesma ordem em que aparece no Main.
- * (O Main da aula 07 roda sem nenhuma mudança com estas classes.)
+ * EXCEÇÕES E TRATAMENTO NO E-COMMERCE
+ *
+ * Antes: erros de regra de negócio só imprimiam System.out.println e
+ * devolviam void/null/false. Quem chamava o método nem sabia que falhou.
+ *
+ * Agora: cada regra violada lança uma exceção customizada (throw), e
+ * quem chama decide como reagir com try / catch / finally.
  */
 public class Main {
     public static void main(String[] args) {
 
-        // 1. Cliente É UM Usuario: o construtor é o mesmo da aula 07,
-        //    e os métodos de Usuario vieram de graça (herança).
         Cliente ana = new Cliente(1, "Ana", "ana@email.com", "85999999999", "Rua A, 10", "12345678900");
-        Cliente bia = new Cliente(1, "Ana", "ana@email.com", "85999999999", "Rua A, 10", "12345678900");
-        ana.definirSenha("123");               // regra herdada: mínimo de 6
-        ana.definirSenha("ana12345");
-        System.out.println("Login da Ana: " + ana.autenticar("ana@email.com", "ana12345"));
-        System.out.println("Senha errada: " + ana.autenticar("ana@email.com", "000000"));
-        ana.setEmail("ana.email.com");         // validação herdada de Usuario
-
-
-        // 2. Administrador também É UM Usuario, com cargo e ações só dele.
-        Administrador carlos = new Administrador(100, "Carlos", "carlos@loja.com", "Gerente de catálogo");
-        carlos.definirSenha("admin2026");
-        System.out.println("Login do Carlos: " + carlos.autenticar("carlos@loja.com", "admin2026"));
-        carlos.setEmail("carlos @loja.com");   // a correção do e-mail vale para os dois
-
-        // 3. O administrador cuida do catálogo.
         Categoria informatica = new Categoria(1, "Informática");
-        Categoria livros = new Categoria(2, "Livros");
         Categoria cursos = new Categoria(3, "Cursos online");
 
-        Produto mouse = new Produto(1, "Mouse sem fio", 80.0, 10, informatica);
-        Produto livroJava = new Produto(3, "Livro Java para Iniciantes", 120.0, 3, livros);
-
-        carlos.reajustarPreco(mouse, 90.0);
-        carlos.reajustarPreco(mouse, -5.0);    // a validação continua no Produto
-        carlos.reporEstoque(livroJava, 2);
-
-        // 4. Sobrescrita (@Override): cada um exibe os dados do seu jeito.
-        ana.exibirDados();
-        carlos.exibirDados();
-
-        // 5. ProdutoDigital É UM Produto: entra no carrinho e no pedido
-        //    sem mudar uma linha de Carrinho ou Pedido.
+        Produto mouse = new Produto(1, "Mouse sem fio", 80.0, 5, informatica);
+        ProdutoFisico notebook = new ProdutoFisico(5, "Notebook", 3500.0, 2, informatica, 2.5);
         ProdutoDigital cursoJava = new ProdutoDigital(4, "Curso Java Online", 199.9, cursos, "https://loja.com/download/curso-java");
+
+        // 1. DADO INVÁLIDO: try / catch em validações de entrada.
+        System.out.println("== 1. DadoInvalidoException ==");
+        try {
+            mouse.setPreco(-50.0);
+        } catch (DadoInvalidoException e) {
+            System.out.println("Erro capturado: " + e.getMessage());
+        }
+
+        try {
+            ana.definirSenha("123");
+        } catch (DadoInvalidoException e) {
+            System.out.println("Erro capturado: " + e.getMessage());
+        }
+        System.out.println("Preço do mouse segue protegido: R$ " + String.format("%.2f", mouse.getPreco()));
+
+        // 2. ESTOQUE INSUFICIENTE: exceção carregando dados extras do erro.
+        System.out.println("== 2. EstoqueInsuficienteException ==");
         Carrinho carrinho = new Carrinho(ana);
+        try {
+            carrinho.adicionar(notebook, 10);
+        } catch (EstoqueInsuficienteException e) {
+            System.out.println("Erro capturado: " + e.getMessage());
+            System.out.println("Sugestão: adicione no máximo " + e.getDisponivel()
+                    + " unidade(s) de " + e.getNomeProduto() + ".");
+        }
+
+        // 3. PEDIDO INVÁLIDO: carrinho vazio não pode virar pedido.
+        System.out.println("== 3. PedidoInvalidoException ==");
+        try {
+            carrinho.finalizarCompra();
+        } catch (PedidoInvalidoException e) {
+            System.out.println("Erro capturado: " + e.getMessage());
+        }
+
+        // 4. PAGAMENTO RECUSADO + finally: o código sempre passa pelo finally.
+        System.out.println("== 4. PagamentoRecusadoException e finally ==");
         carrinho.adicionar(mouse, 2);
         carrinho.adicionar(cursoJava, 1);
-        carrinho.adicionar(livroJava, 10);     // físico: estoque insuficiente
-        carrinho.imprimirResumo();
-        System.out.println("Tem 1000 mouses? " + mouse.temEstoque(1000));
-        System.out.println("Tem 1000 cursos? " + cursoJava.temEstoque(1000));
-
         Pedido pedido = carrinho.finalizarCompra();
-        pedido.imprimirResumo();
-        System.out.println("Estoque do mouse: " + mouse.getEstoque());
-        System.out.println("Estoque do curso: " + cursoJava.getEstoque() + " (digital não usa estoque)");
 
-        Usuario u = carlos;
-        u.exibirDados();
-
-        List<Usuario> usuarios = new ArrayList<>();
-        usuarios.add(ana);
-        usuarios.add(carlos);
-        usuarios.add(bia);
-        for (Usuario usuario : usuarios) {
-            usuario.exibirDados();
-            usuario.getPerfil();
-
+        try {
+            pedido.pagar(new PagamentoCartao("4321", 9));
+        } catch (PagamentoRecusadoException e) {
+            System.out.println("Pagamento recusado: " + e.getMessage());
+        } finally {
+            System.out.println("Status após tentativa com cartão: " + pedido.getStatus());
         }
-for(Usuario usuario : usuarios){
-    if (usuario instanceof Administrador admin){
-        admin.reporEstoque(livroJava,1);
-    }else if (usuario instanceof Cliente cliente){
-        System.out.println(cliente.getNome()
-          + " Mora em " + cliente.getEndereco());
-    }
-}
-        // Não compila (descomente em aula para mostrar o erro):
-        // ana.reajustarPreco(mouse, 1.0);   // error: cannot find symbol (Cliente não é Administrador)
-        // carlos.getCpf();                  // error: cannot find symbol (Administrador não tem CPF)
+
+        try {
+            pedido.pagar(new PagamentoValePresente(300.0));
+        } catch (PagamentoRecusadoException e) {
+            System.out.println("Pagamento recusado: " + e.getMessage());
+        } finally {
+            System.out.println("Status após tentativa com vale: " + pedido.getStatus());
+        }
+
+        // Agora com saldo suficiente: aprovado, sem exceção.
+        pedido.pagar(new PagamentoValePresente(500.0));
+        System.out.println("Status final do pedido: " + pedido.getStatus());
+
+        // 5. MÚLTIPLOS CATCH E POLIMORFISMO DE EXCEÇÕES:
+        //    Sempre do tipo mais ESPECÍFICO para o mais GENÉRICO.
+        System.out.println("== 5. Múltiplos catch e polimorfismo ==");
+        try {
+            pedido.pagar(new PagamentoPix("ana@email.com"));   // já está pago!
+        } catch (PagamentoRecusadoException e) {
+            System.out.println("Falha no meio de pagamento: " + e.getMessage());
+        } catch (PedidoInvalidoException e) {
+            System.out.println("Regra do pedido violada: " + e.getMessage());
+        } catch (RegraDeNegocioException e) {
+            System.out.println("Outra regra de negócio: " + e.getMessage());
+        }
     }
 }

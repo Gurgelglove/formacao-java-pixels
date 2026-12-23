@@ -1,5 +1,7 @@
 package br.com.padua;
 
+import br.com.padua.exception.DadoInvalidoException;
+
 /*
  * AULA 07 - ASSOCIAÇÃO
  *
@@ -40,8 +42,7 @@ public class Categoria {
      */
     public void setNome(String nome) {
         if (nome == null || nome.isBlank()) {
-            System.out.println("Nome de categoria inválido.");
-            return;
+            throw new DadoInvalidoException("Nome de categoria inválido.");
         }
         this.nome = nome;
     }
